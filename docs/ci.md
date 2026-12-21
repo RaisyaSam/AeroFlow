@@ -1,6 +1,6 @@
 # Continuous integration and delivery
 
-AeroFlow validates synthetic deliveries, exercises two Spark execution modes and packages the reviewed source. The [workflow](../.github/workflows/validate.yml) is ready for a future GitHub repository. Running Make locally does not push code, upload artifacts, deploy services or require GitHub credentials.
+AeroFlow validates synthetic deliveries, exercises two Spark execution modes and packages the reviewed source. The [workflow](../.github/workflows/validate.yml) runs on [GitHub Actions](https://github.com/RaisyaSam/AeroFlow/actions/workflows/validate.yml). Running Make locally does not push code, upload artifacts, deploy services or require GitHub credentials.
 
 ```mermaid
 flowchart TD

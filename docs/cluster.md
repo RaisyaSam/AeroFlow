@@ -39,7 +39,8 @@ Use `SPARK_PARTITIONS=8 make test` to change the local SQL shuffle partition cou
 
 ## Troubleshooting
 
-- Check `docker compose logs --tail 40 master worker-a worker-b` if a health check times out. Inspect the worker logs first if Spark reports that the master removed the application.
+- The driver waits for a reachable master, a readable Spark distribution and fixture manifest, and writable shared test storage.
+- Check `docker compose logs --tail 40 master worker-a worker-b driver` if a health check times out. Inspect the worker logs first if Spark reports that the master removed the application.
 - Run `docker compose exec -T driver bash /opt/cluster test` to repeat a test against the current staged build. Rebuild with `make cluster-test` after source changes. Avoid staging during a running job.
 - Hadoop's optional native library is absent from the Maven runtime. The standard Java implementation serves these in-memory jobs. Keep its warning visible and re-evaluate native support before codec or storage benchmarking.
 - This single-machine cluster verifies distributed scheduling, serialization and shuffle execution. It does not measure multi-host throughput or provide failure isolation across machines.

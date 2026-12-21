@@ -69,7 +69,12 @@ services:
       <<: *env
       AEROFLOW_DRIVER: driver
     healthcheck:
-      disable: true
+      <<: *check
+      test:
+        - CMD
+        - bash
+        - -c
+        - test -r /opt/spark/RELEASE && test -r /opt/spark/fixture/manifest.txt && test -w /var/tmp && true >/dev/tcp/master/7077
     command: ["idle"]
     depends_on:
       worker-a:
