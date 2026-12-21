@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AeroFlow · Aviation overview</title>
+    <link rel="icon" href="/logo.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" type="module"></script>
+  </head>
+  <body>
+    <div id="veil"></div>
+    <aside>
+      <a class="brand" href="#overview"><img src="/logo.svg" alt="" />AeroFlow</a>
+      <nav aria-label="Pages"></nav>
+      <div class="sidefoot">
+        <div id="source"></div>
+        <div class="user">
+          <span>RS</span>
+          <div><b>Raisya Sam</b><small>Data Engineer</small></div>
+        </div>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header>
+        <button id="menu" class="icon" aria-label="Toggle navigation"></button
+        ><span class="crumb">Workspace</span>
+        <div id="breadcrumb"></div>
+        <div class="spacer"></div>
+        <span class="simulation"><i></i>Synthetic data</span
+        ><button class="icon" id="reload" title="Refresh data" aria-label="Refresh data"></button>
+      </header>
+      <main id="screen"><p>Reading pipeline outputs…</p></main>
+    </div>
+    <div id="notice" role="status"></div>
+    <dialog><div id="detail"></div></dialog>
+  </body>
+</html>

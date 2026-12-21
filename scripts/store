@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+mkdir -p var
+if [ ! -e var/store.env ]; then
+  umask 077
+  secret=$(openssl rand -hex 24)
+  printf 'MINIO_ROOT_USER=aeroflow\nMINIO_ROOT_PASSWORD=%s\n' "$secret" >var/store.env
+fi
+docker image inspect aeroflow-minio:9e49d5e7a648 >/dev/null 2>&1 ||
+  docker build -t aeroflow-minio:9e49d5e7a648 infrastructure/minio
+docker compose up -d --wait --wait-timeout 90 minio
+curl --noproxy '*' --retry 10 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:19000/minio/health/ready

@@ -1,0 +1,87 @@
+name: aeroflow
+x-runtime: &runtime
+  image: public.ecr.aws/amazoncorretto/amazoncorretto:17@sha256:7c362f5889b329e5168a52743480d3091830a69070d9f6ec9737fd57c1876483
+  user: "65534:65534"
+  working_dir: /tmp
+  init: true
+  volumes:
+    - ./var/spark:/opt/spark:ro
+    - test-lake:/var/tmp
+    - ./scripts/cluster:/opt/cluster:ro
+  environment: &env
+    SPARK_HOME: /opt/spark
+    SPARK_SCALA_VERSION: "2.12"
+    SPARK_MASTER: spark://master:7077
+    SPARK_USER: aeroflow
+    TZ: UTC
+  entrypoint: ["/bin/bash", "/opt/cluster"]
+  healthcheck: &check
+    test: ["CMD", "bash", "-c", "true >/dev/tcp/master/7077"]
+    interval: 4s
+    timeout: 3s
+    retries: 30
+
+x-worker: &worker
+  <<: *runtime
+  env_file: ./var/store.env
+  depends_on:
+    master:
+      condition: service_healthy
+  command: ["worker"]
+  healthcheck:
+    <<: *check
+    test: ["CMD", "bash", "-c", "true >/dev/tcp/localhost/8081"]
+
+services:
+  minio:
+    image: aeroflow-minio:9e49d5e7a648
+    env_file: ./var/store.env
+    environment:
+      MINIO_BROWSER: "off"
+      MINIO_UPDATE: "off"
+      GOMEMLIMIT: 256MiB
+    volumes:
+      - objects:/data
+    command: ["server", "/data", "--address", ":9000"]
+    ports:
+      - "127.0.0.1:19000:9000"
+    networks: [default, loopback]
+    healthcheck:
+      test: ["CMD","bash","-c","true >/dev/tcp/127.0.0.1/9000"]
+      interval: 3s
+      timeout: 2s
+      retries: 30
+  master:
+    <<: *runtime
+    hostname: master
+    command: ["master"]
+  worker-a:
+    <<: *worker
+    hostname: worker-a
+  worker-b:
+    <<: *worker
+    hostname: worker-b
+  driver:
+    <<: *runtime
+    hostname: driver
+    env_file: ./var/store.env
+    environment:
+      <<: *env
+      AEROFLOW_DRIVER: driver
+    healthcheck:
+      disable: true
+    command: ["idle"]
+    depends_on:
+      worker-a:
+        condition: service_healthy
+      worker-b:
+        condition: service_healthy
+
+networks:
+  loopback: {}
+  default:
+    internal: true
+
+volumes:
+  objects:
+  test-lake:

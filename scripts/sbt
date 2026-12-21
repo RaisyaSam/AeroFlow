@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+if [ -x var/amazon-corretto-17.jdk/Contents/Home/bin/java ]; then
+  export JAVA_HOME="$PWD/var/amazon-corretto-17.jdk/Contents/Home"
+fi
+if [ -n "${JAVA_HOME:-}" ]; then export PATH="$JAVA_HOME/bin:$PATH"; fi
+if [ -f var/store.env ]; then
+  export MINIO_ROOT_USER=aeroflow
+  export MINIO_ROOT_PASSWORD="$(sed -n 's/^MINIO_ROOT_PASSWORD=//p' var/store.env)"
+  export AWS_ACCESS_KEY_ID="$MINIO_ROOT_USER" AWS_SECRET_ACCESS_KEY="$MINIO_ROOT_PASSWORD"
+  export AWS_REGION=us-east-1 AWS_EC2_METADATA_DISABLED=true
+  unset AWS_SESSION_TOKEN
+fi
+export SPARK_LOCAL_IP="${SPARK_LOCAL_IP:-127.0.0.1}"
+version=$(sed -n 's/^sbt.version=//p' project/build.properties)
+jar="var/sbt-launch-$version.jar"
+mkdir -p var
+# A concurrent clean removes the running Spark job's classpath.
+if ! mkdir var/sbt.lock 2>/dev/null; then
+  echo 'AeroFlow build busy. Wait for the current sbt command to finish.' >&2
+  exit 1
+fi
+trap 'rmdir var/sbt.lock' EXIT
+if [ ! -f "$jar" ]; then
+  curl -fsSL --retry 3 "https://repo.maven.apache.org/maven2/org/scala-sbt/sbt-launch/$version/sbt-launch-$version.jar" -o "$jar"
+fi
+echo "3cca02818047327a83efde776103a1ef92f76f72c062badbbb062499a3270c07  $jar" | shasum -a 256 -c -
+java -Xmx1g -Dsbt.override.build.repos=true -Dsbt.repository.config=project/repositories -jar "$jar" "$@"

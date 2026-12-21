@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+mkdir -p var/benchmarks
+target=$(mktemp -d var/benchmarks/cluster-XXXXXXXX)
+docker compose exec -T -e BENCH_SIZE="${BENCH_SIZE:-medium}" -e BENCH_RUNS="${BENCH_RUNS:-3}" \
+  driver bash /opt/cluster benchmark >"$target/output.log" 2>&1 || {
+    tail -60 "$target/output.log" >&2
+    exit 1
+  }
+source_path=$(sed -n 's|^Verified \(/var/tmp/benchmarks/run-[0-9]*/report\)$|\1|p' "$target/output.log")
+test -n "$source_path"
+docker compose cp "driver:$source_path" "$target/report"
+test -s "$target/report/SUCCESS"
+cat "$target/report/medians.tsv"
+echo "Results in $target/report"

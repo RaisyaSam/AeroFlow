@@ -1,0 +1,108 @@
+name: AeroFlow validation
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      benchmark:
+        description: Run the optional one-million-event Spark benchmark
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validation-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+      - run: make ci-check
+
+  local:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: corretto
+          java-version: '17'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+      - name: Compile production and test code
+        run: make ci-compile
+      - name: ScalaTest, MinIO and Missing Flight
+        run: make ci-local
+      - name: Validate generated data and compare eight reports with DuckDB
+        run: make ci-data
+      - name: Airflow failure, replay, maintenance and small benchmark
+        run: make ci-airflow
+      - name: API, browser smoke, recovery and lake validation
+        run: make ci-browser
+      - name: Reopen Iceberg from another JVM
+        run: make ice-restart-check
+      - name: Stop local services
+        if: always() && hashFiles('var/store.env') != ''
+        run: make down
+
+  distributed:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: corretto
+          java-version: '17'
+      - name: ScalaTest and demo on two Spark workers
+        run: make ci-distributed
+      - name: Measure skew on the medium fixture
+        if: github.event_name == 'workflow_dispatch' && inputs.benchmark
+        run: BENCH_SIZE=medium make cluster-benchmark
+      - name: Stop cluster
+        if: always() && hashFiles('var/store.env') != ''
+        run: make down
+
+  delivery:
+    needs: [local, distributed]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: make ci-package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: aeroflow-source-${{ github.sha }}
+          path: |
+            var/ci/AeroFlow.zip
+            var/ci/AeroFlow.zip.sha256
+          if-no-files-found: error
+          retention-days: 7
