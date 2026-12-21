@@ -53,3 +53,7 @@ The driver and both workers see the same Docker volume mounted at /var/tmp. Each
 ### Iceberg test isolation
 
 The driver opens an isolated H2 catalog on the Docker test volume. The workers access the test bucket through the internal MinIO hostname. The host catalog and host bucket use different storage paths. The Iceberg test creates a fresh random table, drops only that table after successful assertions and leaves the production journey table untouched. Run `make storage` before calling Docker Compose directly so the ignored credential file exists.
+
+### Hosted Linux runtime
+
+The distributed Actions job builds one runner-local image from the Linux Corretto 17 installation supplied by setup-java. The [image check](../infrastructure/spark/Dockerfile) runs Java as the same unprivileged user as the services. A bounded retry handles transient base image downloads. All four Spark services share this image through `AEROFLOW_SPARK_IMAGE`. The image stays on the runner. Local Compose retains its pinned multi-architecture Corretto default.

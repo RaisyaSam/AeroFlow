@@ -175,3 +175,13 @@ simulate-failure: simulate
 .PHONY: social-preview
 social-preview: var/ui-tools/node_modules/playwright-core/package.json
 	node dashboard/tests/preview.cjs
+
+# A hosted Linux runner already has Corretto. Avoid simultaneous registry pulls.
+.PHONY: ci-runtime
+ci-runtime:
+	@test "$$(uname -s)" = Linux && test -n "$$JAVA_HOME" && test -x "$$JAVA_HOME/bin/java"
+	@test "$$AEROFLOW_SPARK_IMAGE" = aeroflow-spark:ci
+	@for delay in 0 10 30; do \
+		sleep $$delay; \
+		docker build -t "$$AEROFLOW_SPARK_IMAGE" -f infrastructure/spark/Dockerfile "$$JAVA_HOME" && exit 0; \
+	done; exit 1

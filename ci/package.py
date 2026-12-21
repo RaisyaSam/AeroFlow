@@ -30,6 +30,7 @@ EXACT = {
     "project/build.properties",
     "project/repositories",
     "infrastructure/minio/Dockerfile",
+    "infrastructure/spark/Dockerfile",
     "scripts/airflow",
     "scripts/cluster",
     "scripts/cluster-benchmark",

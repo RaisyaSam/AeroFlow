@@ -69,6 +69,8 @@ jobs:
 
   distributed:
     needs: checks
+    env:
+      AEROFLOW_SPARK_IMAGE: aeroflow-spark:ci
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -79,6 +81,8 @@ jobs:
         with:
           distribution: corretto
           java-version: '17'
+      - name: Build one shared runtime from the runner JDK
+        run: make ci-runtime
       - name: ScalaTest and demo on two Spark workers
         run: make ci-distributed
       - name: Measure skew on the medium fixture
