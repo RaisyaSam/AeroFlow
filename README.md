@@ -1,15 +1,12 @@
+![AeroFlow by Raisya Sam · Distributed aviation data engineering](screenshots/social-preview.png)
+
 # AeroFlow
-**Distributed aviation data engineering platform** · [Raisya Sam](https://github.com/RaisyaSam)
 
-**Two manifests contain 200 boardings each. One represents two flights. The other represents three. Would your pipeline know the difference?**
+**200 boardings. Two flights or three? How would your pipeline tell?**
 
-AeroFlow uses Scala and Apache Spark to reconcile flight operations with bookings and boarding events. It runs locally with synthetic aviation data. Explore how a missing manifest affects reporting, why a Spark join stalls at a busy hub, and how to recover a failed Iceberg correction.
+I built AeroFlow to reconcile flight operations with bookings and boarding events using Scala and Apache Spark. On a synthetic flight network, you can trace a late passenger manifest, investigate a slow Spark join at a busy hub and recover a failed Iceberg correction.
 
-[Run locally](#run-locally) · [Architecture](#architecture) · [Spark investigation](#why-one-spark-task-lagged) · [Recovery](#recover-a-held-delivery) · [Test evidence](docs/verification.md)
-
-[![AeroFlow showing 59 scheduled flights, 57 operated flights, a route map and monthly boarding demand](screenshots/overview.png)](docs/dashboard.md)
-
-[Explore the network](screenshots/network.png) · [Inspect Spark tasks](screenshots/performance.png) · [Compare recovery results](screenshots/recovery.png) · [Dashboard walkthrough](docs/dashboard.md)
+[Run locally](#run-locally) · [View the dashboard](#flight-operations-dashboard) · [Architecture](#architecture) · [Spark investigation](#why-one-spark-task-lagged) · [Recovery](#recover-a-held-delivery) · [Test evidence](docs/verification.md)
 
 ## The Missing Flight
 
@@ -50,6 +47,12 @@ make dashboard     # start a loopback server
 ```
 
 Open [the local dashboard](http://127.0.0.1:8765). Choose a month, open a route, then inspect the held batch in Data quality. Use Ctrl+C to stop the server. The Spark performance page fills after a benchmark completes. See [setup and troubleshooting](docs/getting-started.md) for Docker, Airflow, larger profiles and cleanup.
+
+## Flight operations dashboard
+
+[![AeroFlow showing 59 scheduled flights, 57 operated flights, a route map and monthly boarding demand](screenshots/overview.png)](docs/dashboard.md)
+
+[Explore the network](screenshots/network.png) · [Inspect Spark tasks](screenshots/performance.png) · [Compare recovery results](screenshots/recovery.png) · [Dashboard walkthrough](docs/dashboard.md)
 
 ## Architecture
 
@@ -167,4 +170,10 @@ This is a single-machine simulation. The two workers share a Docker VM and local
 
 The next experiments would test concurrent commits against a shared catalog, measure shuffle spill under a constrained memory budget, and compare multi-host replay with the local baseline.
 
-**Built by [Raisya Sam](https://github.com/RaisyaSam)** · [MIT License](LICENSE) · [Contributor guide](CONTRIBUTING.md) · [Data and asset provenance](docs/provenance.md)
+[MIT License](LICENSE) · [Contributor guide](CONTRIBUTING.md) · [Data and asset provenance](docs/provenance.md)
+
+---
+
+**[Raisya Sam](https://github.com/RaisyaSam)** · Data Engineer · Malaysia
+
+[Explore SettleTrace](https://github.com/RaisyaSam/SettleTrace) · [Explore Coingecko](https://github.com/RaisyaSam/Coingecko) · [More projects](https://github.com/RaisyaSam?tab=repositories)
